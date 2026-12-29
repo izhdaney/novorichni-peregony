@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Новорічні перегони</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--bg:#071526;--panel:#10263d;--muted:#a9bfd3;--snow:#8de4ff;--deer:#ffb65e;--accent:#76e5b1}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(ellipse at top,#1b4262 0,#0a1d31 48%,#050d18 100%)}
+button,input{font:inherit}.wrap{width:min(1180px,94vw);margin:0 auto;padding:28px 0 44px}.top{text-align:center;margin-bottom:22px}.top h1{font-size:clamp(2rem,5vw,3.7rem);margin:0;text-shadow:0 4px 20px #0008}.top p{color:var(--muted);margin:8px 0}
+.panel{background:#10263de8;border:1px solid #ffffff20;border-radius:22px;padding:20px;box-shadow:0 18px 50px #0004}
+.host-grid{display:grid;grid-template-columns:1fr 300px;gap:18px}.lanes{display:grid;gap:16px}.lane{padding:18px;border-radius:18px;background:#ffffff0b;border:1px solid #ffffff18;overflow:hidden}.lane-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.lane h2{margin:0;font-size:1.35rem}.count{color:var(--muted);font-size:.95rem}.track{height:116px;position:relative;margin-top:12px;border-radius:14px;background:repeating-linear-gradient(90deg,#ffffff0a 0 2px,transparent 2px 55px),linear-gradient(#091a2a,#0b2034);border:1px dashed #ffffff30;overflow:hidden}.finish{position:absolute;right:22px;top:0;bottom:0;width:8px;background:repeating-linear-gradient(0deg,#fff 0 10px,#18283a 10px 20px);opacity:.9}.racer{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:54px;filter:drop-shadow(0 5px 5px #0008);transition:left .08s linear}.progress{height:7px;background:#ffffff18;border-radius:9px;margin-top:10px;overflow:hidden}.bar{height:100%;width:0%;border-radius:9px;transition:width .08s linear}.snowbar{background:linear-gradient(90deg,#4ac8ff,#c5f6ff)}.deerbar{background:linear-gradient(90deg,#ff9c42,#ffe1a8)}
+.side{display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}.side h3{margin:0}.qr{background:white;padding:12px;border-radius:14px;min-height:224px;min-width:224px;display:grid;place-items:center}.url{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}.control{width:100%;text-align:left}.control label{display:flex;justify-content:space-between;margin-bottom:8px}.control input{width:100%;accent-color:var(--accent)}button{border:0;border-radius:14px;padding:14px 20px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#7cf0b5,#3dc9a0);color:#06251d;box-shadow:0 8px 22px #0003}button:disabled{opacity:.45;cursor:not-allowed}.start{width:100%;font-size:1.05rem}.status{color:var(--muted);font-size:.9rem;min-height:1.3em}.timer{font-size:2rem;font-weight:900;font-variant-numeric:tabular-nums}.winner{font-size:clamp(1.3rem,4vw,2.5rem);font-weight:900;text-align:center;min-height:1.4em;color:#ffe69a}
+.phone{max-width:560px;margin:0 auto;text-align:center}.teams{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}.team{padding:18px 8px;background:#ffffff0b;border:2px solid #ffffff20;border-radius:18px;cursor:pointer}.team.selected{border-color:var(--accent);background:#76e5b11c}.team .emoji{font-size:3.4rem}.team strong{display:block;font-size:1.1rem}.mic{width:100%;margin-top:14px}.mic.on{background:linear-gradient(135deg,#ffbd72,#ff8c6b);color:#351408}.meter{height:20px;background:#ffffff18;border-radius:20px;overflow:hidden;margin:18px 0}.meter>div{height:100%;width:0;background:linear-gradient(90deg,#52d6a4,#e7ff88);transition:width .06s}.phone-note{color:var(--muted);font-size:.92rem;line-height:1.5}.hidden{display:none!important}#confetti{position:fixed;inset:0;pointer-events:none;z-index:5}
+@media(max-width:780px){.host-grid{grid-template-columns:1fr}.side{order:-1}.qr{min-height:190px;min-width:190px}.qr img{max-width:166px}.track{height:100px}.racer{font-size:46px}}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="wrap">
+<header class="top"><h1>🎄 Новорічні перегони! 🎄</h1><p>Кричи голосніше — допоможи своїй команді перемогти!</p></header>
+<main id="hostView" class="host-grid hidden">
+<section class="panel">
+<div class="lanes">
+<div class="lane"><div class="lane-head"><h2>⛄ Сніговики</h2><span class="count" id="snowCount">0 гравців</span></div><div class="track"><div class="racer" id="snowRacer">⛄</div><div class="finish"></div></div><div class="progress"><div class="bar snowbar" id="snowBar"></div></div></div>
+<div class="lane"><div class="lane-head"><h2>🦌 Олені</h2><span class="count" id="deerCount">0 гравців</span></div><div class="track"><div class="racer" id="deerRacer">🦌</div><div class="finish"></div></div><div class="progress"><div class="bar deerbar" id="deerBar"></div></div></div>
+</div>
+<div class="timer" id="timer">15.0</div><div class="winner" id="winner"></div>
+</section>
+<aside class="panel side">
+<h3>📱 Підключайся до гри</h3><div id="qrcode" class="qr"></div><div class="url" id="joinUrl"></div>
+<div class="control"><label for="sensitivity"><span>Чутливість мікрофона</span><b id="sensitivityValue">1.5×</b></label><input id="sensitivity" type="range" min="0.5" max="5" value="1.5" step="0.1"></div>
+<button class="start" id="startBtn" disabled>🚦 Старт 15-секундного заїзду</button>
+<div class="status" id="hostStatus">Створюємо кімнату…</div>
+</aside>
+</main>
+<main id="phoneView" class="panel phone hidden">
+<h2 id="phoneTitle">Обери свою команду</h2><p class="phone-note" id="phoneStatus">Підключення до кімнати…</p>
+<div class="teams"><div class="team" data-team="snow"><div class="emoji">⛄</div><strong>Сніговики</strong></div><div class="team" data-team="deer"><div class="emoji">🦌</div><strong>Олені</strong></div></div>
+<button id="micBtn" class="mic" disabled>🎤 Увімкнути мікрофон</button>
+<div class="meter"><div id="meterBar"></div></div><div id="levelText">Гучність: 0%</div>
+<p class="phone-note">Дозволь доступ до мікрофона. Під час заїзду кричи, співай або плескай — рівень гучності передаватиметься ведучому 10 разів на секунду.</p>
+</main>
+</div>
+<script>
+(() => {
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search), room=params.get('room');
+let peer, host=false, connections=new Map(), players=new Map(), team=null, micStream=null, audioCtx=null, analyser=null, dataArray=null, micTimer=null, raceTimer=null, raceActive=false, raceEnds=0, progress={snow:0,deer:0}, lastFrame=0;
+const playerId=()=>Math.random().toString(36).slice(2,10);
+const setStatus=(id,msg)=>$(id).textContent=msg;
+function setCount(){ $('snowCount').textContent=[...players.values()].filter(p=>p.team==='snow').length+' гравців'; $('deerCount').textContent=[...players.values()].filter(p=>p.team==='deer').length+' гравців'; $('startBtn').disabled=players.size===0||raceActive; }
+function sendAll(message){for(const c of connections.values())if(c.open)try{c.send(message)}catch(e){}}
+function connectHost(){
+ host=true;$('hostView').classList.remove('hidden');
+ const id=crypto.randomUUID?crypto.randomUUID().replace(/-/g,'').slice(0,12):playerId()+playerId();
+ peer=new Peer(id);
+ peer.on('open',()=>{
+  const url=new URL(location.href);url.search='';url.searchParams.set('room',id);url.hash='';
+  $('joinUrl').textContent=url.href;
+  $('qrcode').innerHTML='';new QRCode($('qrcode'),{text:url.href,width:200,height:200,colorDark:'#071526',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+  setStatus('hostStatus','Кімната готова! Покажи QR-код гравцям.');
+ });
+ peer.on('connection',conn=>{
+  connections.set(conn.peer,conn);
+  conn.on('data',msg=>{
+   if(msg.type==='join'){players.set(conn.peer,{team:msg.team||'snow'});conn.send({type:'welcome',team:msg.team});setCount();}
+   if(msg.type==='team'&&players.has(conn.peer)){players.get(conn.peer).team=msg.team;setCount();}
+   if(msg.type==='level'&&players.has(conn.peer)){players.get(conn.peer).level=msg.level||0;}
+  });
+  conn.on('close',()=>{connections.delete(conn.peer);players.delete(conn.peer);setCount();});
+  conn.on('error',()=>{connections.delete(conn.peer);players.delete(conn.peer);setCount();});
+ });
+ peer.on('error',err=>setStatus('hostStatus','Помилка з’єднання: '+err.type));
+}
+function startRace(){
+ if(raceActive||!players.size)return;
+ raceActive=true;progress={snow:0,deer:0};$('winner').textContent='';$('startBtn').disabled=true;
+ $('snowRacer').style.left='10px';$('deerRacer').style.left='10px';$('snowBar').style.width='0%';$('deerBar').style.width='0%';
+ raceEnds=performance.now()+15000;sendAll({type:'race',active:true,duration:15000});
+ let last=performance.now();
+ function frame(now){
+  if(!raceActive)return;
+  const dt=Math.min(0.06,(now-last)/1000);last=now;
+  const totals={snow:0,deer:0};
+  for(const p of players.values())totals[p.team]+=p.level||0;
+  const sensitivity=Number($('sensitivity').value);
+  for(const t of ['snow','deer']){
+   // Normalize summed microphone energy so each active player contributes.
+   const count=Math.max(1,[...players.values()].filter(p=>p.team===t).length);
+   const drive=Math.min(1,totals[t]/count*sensitivity);
+   progress[t]=Math.min(100,progress[t]+dt*(1.5+drive*12));
+   const track=$(`${t}Racer`).parentElement.clientWidth-88;
+   $(`${t}Racer`).style.left=(10+track*progress[t]/100)+'px';
+   $(`${t}Bar`).style.width=progress[t]+'%';
+  }
+  const remaining=Math.max(0,(raceEnds-now)/1000);$('timer').textContent=remaining.toFixed(1);
+  if(now>=raceEnds){finishRace();return;}
+  requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
+}
+function finishRace(){
+ raceActive=false;sendAll({type:'race',active:false});
+ let result=progress.snow>progress.deer?'⛄ Перемогли Сніговики!':progress.deer>progress.snow?'🦌 Перемогли Олені!':'🤝 Нічия! Обидві команди неймовірні!';
+ $('winner').textContent=result;$('timer').textContent='0.0';$('startBtn').disabled=false;confetti();
+ setStatus('hostStatus','Заїзд завершено. Можна починати наступний!');
+}
+$('startBtn').addEventListener('click',startRace);
+$('sensitivity').addEventListener('input',e=>$('sensitivityValue').textContent=Number(e.target.value).toFixed(1)+'×');
+
+function connectPhone(){
+ $('phoneView').classList.remove('hidden');
+ if(!room){setStatus('phoneStatus','У посиланні немає коду кімнати. Відскануй QR-код ще раз.');return;}
+ peer=new Peer();
+ peer.on('open',()=>{
+  const conn=peer.connect(room,{reliable:true});
+  conn.on('open',()=>{
+   window.gameConn=conn;setStatus('phoneStatus','Підключено до кімнати! Обери команду.');
+   $('micBtn').disabled=false;conn.send({type:'join',team:team||'snow'});
+  });
+  conn.on('data',msg=>{
+   if(msg.type==='race'){raceActive=msg.active;$('phoneTitle').textContent=msg.active?'🚦 ЗАЇЗД ТРИВАЄ! КРИЧИ!':'Заїзд завершено!';}
+   if(msg.type==='welcome'){}
+  });
+  conn.on('close',()=>setStatus('phoneStatus','З’єднання з кімнатою втрачено. Онови сторінку.'));
+ });
+ peer.on('error',err=>setStatus('phoneStatus','Не вдалося підключитися: '+err.type+'. Перевір код кімнати.'));
+}
+document.querySelectorAll('.team').forEach(el=>el.addEventListener('click',()=>{
+ team=el.dataset.team;document.querySelectorAll('.team').forEach(x=>x.classList.toggle('selected',x===el));
+ if(window.gameConn?.open)window.gameConn.send({type:'team',team});
+}));
+$('micBtn').addEventListener('click',async()=>{
+ if(micStream){stopMic();return;}
+ try{
+  micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  audioCtx=new (window.AudioContext||window.webkitAudioContext)();const source=audioCtx.createMediaStreamSource(micStream);
+  analyser=audioCtx.createAnalyser();analyser.fftSize=512;dataArray=new Uint8Array(analyser.fftSize);source.connect(analyser);
+  $('micBtn').textContent='⏹ Вимкнути мікрофон';$('micBtn').classList.add('on');setStatus('phoneStatus','Мікрофон увімкнено! Готуйся до заїзду.');
+  micTimer=setInterval(()=>{
+   analyser.getByteTimeDomainData(dataArray);let sum=0;
+   for(let i=0;i<dataArray.length;i++){const v=(dataArray[i]-128)/128;sum+=v*v;}
+   const rms=Math.sqrt(sum/dataArray.length);const level=Math.min(1,rms*5);
+   $('meterBar').style.width=(level*100)+'%';$('levelText').textContent='Гучність: '+Math.round(level*100)+'%';
+   if(window.gameConn?.open)window.gameConn.send({type:'level',level});
+  },100);
+ }catch(err){setStatus('phoneStatus','Немає доступу до мікрофона. Дозволь його в налаштуваннях браузера.');}
+});
+function stopMic(){
+ clearInterval(micTimer);micTimer=null;micStream?.getTracks().forEach(t=>t.stop());micStream=null;
+ audioCtx?.close();audioCtx=null;$('micBtn').textContent='🎤 Увімкнути мікрофон';$('micBtn').classList.remove('on');$('meterBar').style.width='0%';
+}
+function confetti(){
+ const canvas=$('confetti'),ctx=canvas.getContext('2d');canvas.width=innerWidth;canvas.height=innerHeight;
+ const bits=Array.from({length:180},()=>({x:Math.random()*canvas.width,y:-Math.random()*canvas.height*.6,vx:(Math.random()-.5)*5,vy:2+Math.random()*5,size:4+Math.random()*7,rot:Math.random()*6,vr:(Math.random()-.5)*.2,h:Math.random()*360}));
+ let start=performance.now();
+ function draw(now){ctx.clearRect(0,0,canvas.width,canvas.height);for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.rot+=b.vr;ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.rot);ctx.fillStyle=`hsl(${b.h},90%,60%)`;ctx.fillRect(-b.size/2,-b.size/2,b.size,b.size*1.7);ctx.restore();}if(now-start<4200)requestAnimationFrame(draw);else ctx.clearRect(0,0,canvas.width,canvas.height);}
+ requestAnimationFrame(draw);
+}
+if(room)connectPhone();else connectHost();
+})();
+</script>
+</body>
+</html>
